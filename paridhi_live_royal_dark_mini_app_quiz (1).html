@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PARIDHI LIVE — Royal Dark Mini App Quiz</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-obsidian: #070b14;
+      --gold: #f59e0b;
+      --gold-soft: #fbbf24;
+    }
+    body {
+      font-family: "Outfit", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(245, 158, 11, 0.20), transparent 65%),
+        radial-gradient(ellipse 60% 40% at 95% 15%, rgba(99, 102, 241, 0.18), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 5% 85%, rgba(16, 185, 129, 0.12), transparent 60%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .glass-bright {
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.78), rgba(15, 23, 42, 0.88));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%);
+    }
+    .opt-tile {
+      transition: transform 0.14s cubic-bezier(.2,.8,.2,1), border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .opt-tile:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+    .ring-progress {
+      transition: stroke-dashoffset 0.75s cubic-bezier(.2,.8,.2,1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold px-4 py-2 rounded-full shadow-2xl"></div>
+
+  <div class="max-w-xl mx-auto px-3.5 sm:px-5 pt-4">
+    <!-- TOP PREMIUM BRAND BAR -->
+    <header class="glass-bright rounded-2xl px-4 py-3.5 shadow-2xl mb-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <!-- Custom PARIDHI LIVE Geometric Crest SVG -->
+          <div class="w-11 h-11 rounded-2xl gold-gradient p-0.5 shadow-lg shadow-amber-500/20 shrink-0">
+            <div class="w-full h-full rounded-[14px] bg-slate-950 flex items-center justify-center">
+              <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <circle cx="16" cy="16" r="12" stroke="#FBBF24" stroke-width="2" stroke-dasharray="4 3"/>
+                <polygon points="16,5 25,16 16,27 7,16" fill="rgba(245,158,11,0.22)" stroke="#F59E0B" stroke-width="1.8"/>
+                <circle cx="16" cy="16" r="3.5" fill="#FBBF24"/>
+              </svg>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm sm:text-base font-black tracking-wider text-white">PARIDHI <span class="text-amber-400">LIVE</span></span>
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span>RAS 2027
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 font-medium">Official Practice Arena • paridhi.live</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <div id="streakPill" class="hidden items-center gap-1 text-xs font-extrabold px-2.5 py-1 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-400/30">
+            🔥 <span id="streakCount">0</span>
+          </div>
+          <button id="timerToggleBtn" type="button" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 cursor-pointer">
+            ⏱ 30s: बंद
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Quiz Mini HUD -->
+      <div id="quizHud" class="hidden mt-3 pt-3 border-t border-white/10">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span id="hudChapter" class="font-bold text-amber-300 truncate max-w-[55%]">राजस्थान के राज्यपाल</span>
+          <div class="flex items-center gap-2">
+            <button id="modeToggleBtn" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-slate-100 cursor-pointer">प्रैक्टिस</button>
+            <span id="hudScore" class="font-extrabold text-slate-950 gold-gradient px-2.5 py-0.5 rounded-full">0.00</span>
+          </div>
+        </div>
+        <div class="w-full bg-slate-800/90 rounded-full h-1.5 mt-2.5 overflow-hidden">
+          <div id="hudProgressBar" class="gold-gradient h-1.5 rounded-full transition-all duration-300" style="width: 10%;"></div>
+        </div>
+        <!-- Optional 30s Countdown Bar -->
+        <div id="timerBarWrap" class="hidden mt-2 flex items-center gap-2">
+          <div class="flex-1 bg-slate-800 rounded-full h-1 overflow-hidden">
+            <div id="timerBarFill" class="bg-emerald-400 h-1 rounded-full transition-all duration-1000" style="width: 100%;"></div>
+          </div>
+          <span id="timerText" class="text-[11px] font-mono font-bold text-emerald-300 w-7 text-right">30s</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== TAB 1: HOME (CHAPTERS) ==================== -->
+    <section id="homeView" class="space-y-4">
+      <!-- Hero Stats Strip -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="glass rounded-2xl p-3 text-center">
+          <div class="text-[11px] text-slate-400 font-semibold">कुल प्रश्न</div>
+          <div id="heroTotalQs" class="text-xl font-black text-white mt-0.5">30</div>
+        </div>
+        <div class="glass rounded-2xl p-3 text-center">
+          <div class="text-[11px] text-slate-400 font-semibold">चैप्टर्स</div>
+          <div id="heroTotalCh" class="text-xl font-black text-amber-400 mt-0.5">3</div>
+        </div>
+        <div class="glass rounded-2xl p-3 text-center">
+          <div class="text-[11px] text-slate-400 font-semibold">मार्किंग</div>
+          <div class="text-sm font-extrabold text-emerald-400 mt-1.5">+1.33 / −0.44</div>
+        </div>
+      </div>
+
+      <!-- Chapter Cards -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5 px-1">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-300">अध्याय चुनें (Select Chapter)</h2>
+          <span class="text-[11px] text-amber-400 font-semibold">ऑप्शन (5) सपोर्ट</span>
+        </div>
+        <div id="chapterCards" class="space-y-3"></div>
+      </div>
+
+      <!-- Brand Links Footer -->
+      <div class="glass rounded-2xl p-3.5 text-center space-y-2">
+        <div class="text-xs font-bold text-slate-300">PARIDHI LIVE से जुड़ें</div>
+        <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+          <a href="https://www.paridhi.live/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-amber-300 font-semibold">🌐 paridhi.live</a>
+          <a href="https://www.youtube.com/@ParidhiLive" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-rose-300 font-semibold">▶ @ParidhiLive</a>
+          <a href="https://t.me/Joinparidhi" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sky-300 font-semibold">✈ t.me/Joinparidhi</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ACTIVE QUIZ ==================== -->
+    <main id="quizView" class="hidden space-y-3">
+      <!-- Number Palette -->
+      <div class="glass rounded-2xl p-2.5">
+        <div id="questionPalette" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+      </div>
+
+      <!-- Question Card -->
+      <section class="glass rounded-2xl p-4 sm:p-5 shadow-2xl">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span id="qTag" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">RAS PYQ</span>
+          <span id="qStatusPill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/5 text-slate-300 border border-white/10">1 / 10</span>
+        </div>
+
+        <h2 id="questionText" class="text-base sm:text-lg font-bold text-white leading-relaxed mb-4"></h2>
+
+        <div id="optionsContainer" class="space-y-2.5"></div>
+
+        <!-- Trick & Explanation Drawer -->
+        <div id="explanationBox" class="hidden mt-4 rounded-2xl p-4 border text-sm leading-relaxed">
+          <div id="expHeader" class="font-extrabold mb-1.5"></div>
+          <div id="expTrick" class="hidden font-bold text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-xl px-3 py-2 mb-2 text-xs sm:text-sm"></div>
+          <p id="expText" class="text-slate-300 text-xs sm:text-sm"></p>
+        </div>
+
+        <!-- Controls -->
+        <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between gap-2">
+          <button id="prevBtn" type="button" class="px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 disabled:opacity-35 cursor-pointer">
+            ← पिछला
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="finishBtn" type="button" class="px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/35 cursor-pointer">
+              परिणाम
+            </button>
+            <button id="nextBtn" type="button" class="px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm gold-gradient text-slate-950 shadow-lg shadow-amber-500/20 disabled:opacity-35 cursor-pointer">
+              अगला →
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== RESULTS VIEW ==================== -->
+    <section id="resultView" class="hidden space-y-4">
+      <div class="glass-bright rounded-3xl p-5 sm:p-6 text-center shadow-2xl">
+        <p id="resultChapterLabel" class="text-xs font-extrabold uppercase tracking-widest text-amber-400 mb-3">PARIDHI LIVE • स्कोर कार्ड</p>
+
+        <!-- Circular Animated SVG Gauge -->
+        <div class="relative w-36 h-36 mx-auto mb-3 flex items-center justify-center">
+          <svg class="w-36 h-36" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,0.1)" stroke-width="10" fill="none"/>
+            <circle id="scoreRing" class="ring-progress" cx="60" cy="60" r="52" stroke="#FBBF24" stroke-width="10" stroke-linecap="round" fill="none" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="finalScoreNum" class="text-2xl font-black text-white">0.00</span>
+            <span id="finalScoreMax" class="text-xs font-semibold text-slate-400">/ 13.33</span>
+          </div>
+        </div>
+
+        <p id="resultFeedback" class="text-sm font-medium text-slate-200 mb-4"></p>
+
+        <div class="grid grid-cols-4 gap-2 text-center mb-5">
+          <div class="rounded-xl bg-emerald-500/15 border border-emerald-400/25 p-2.5">
+            <div class="text-[10px] font-bold text-emerald-300">सही</div>
+            <div id="statCorrect" class="text-lg font-black text-white">0</div>
+          </div>
+          <div class="rounded-xl bg-rose-500/15 border border-rose-400/25 p-2.5">
+            <div class="text-[10px] font-bold text-rose-300">गलत</div>
+            <div id="statWrong" class="text-lg font-black text-white">0</div>
+          </div>
+          <div class="rounded-xl bg-slate-500/15 border border-slate-400/25 p-2.5">
+            <div class="text-[10px] font-bold text-slate-300">ऑप्शन 5</div>
+            <div id="statSkipped" class="text-lg font-black text-white">0</div>
+          </div>
+          <div class="rounded-xl bg-amber-500/15 border border-amber-400/25 p-2.5">
+            <div class="text-[10px] font-bold text-amber-300">सटीकता</div>
+            <div id="statAccuracy" class="text-lg font-black text-white">0%</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button id="shareScoreBtn" type="button" class="px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm gold-gradient text-slate-950 shadow-lg shadow-amber-500/20 cursor-pointer">
+            📤 स्कोर शेयर करें
+          </button>
+          <button id="restartBtn" type="button" class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-white/10 hover:bg-white/15 text-white border border-white/15 cursor-pointer">
+            फिर से खेलें
+          </button>
+          <button id="shuffleRestartBtn" type="button" class="px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-indigo-500/25 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-400/30 cursor-pointer">
+            🔀 शफल टेस्ट
+          </button>
+        </div>
+      </div>
+
+      <!-- Review List -->
+      <div class="glass rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm font-extrabold text-white">विस्तृत विश्लेषण एवं ट्रिक्स</h3>
+          <div class="flex flex-wrap gap-1.5">
+            <button data-filter="all" type="button" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer">सभी</button>
+            <button data-filter="wrong" type="button" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer">गलत</button>
+            <button data-filter="correct" type="button" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer">सही</button>
+            <button data-filter="skipped" type="button" class="filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer">छोड़े</button>
+          </div>
+        </div>
+        <div id="reviewList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: RANK / BEST SCORES ==================== -->
+    <section id="rankView" class="hidden space-y-4">
+      <div class="glass-bright rounded-2xl p-5">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">आपकी प्रगति</span>
+        <h2 class="text-lg font-black text-white mt-0.5 mb-3">चैप्टर-वाइज़ सर्वश्रेष्ठ स्कोर</h2>
+        <div id="bestScoresList" class="space-y-2.5"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- FLOATING NATIVE-STYLE BOTTOM NAV BAR -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 px-3 pb-3 pt-1 pointer-events-none">
+    <div class="max-w-xl mx-auto glass-bright rounded-2xl p-1.5 shadow-2xl grid grid-cols-3 gap-1.5 pointer-events-auto">
+      <button data-nav="home" type="button" class="nav-btn py-2.5 rounded-xl text-xs font-bold flex flex-col items-center gap-0.5 cursor-pointer">
+        <span class="text-base leading-none">🏠</span><span>होम</span>
+      </button>
+      <button data-nav="mega" type="button" class="nav-btn py-2.5 rounded-xl text-xs font-bold flex flex-col items-center gap-0.5 cursor-pointer">
+        <span class="text-base leading-none">⚡</span><span>मेगा टेस्ट</span>
+      </button>
+      <button data-nav="rank" type="button" class="nav-btn py-2.5 rounded-xl text-xs font-bold flex flex-col items-center gap-0.5 cursor-pointer">
+        <span class="text-base leading-none">🏆</span><span>मेरा स्कोर</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // PARIDHI LIVE — Pre-wired Google Sheet CSV Export URL
+    // Make the Google Sheet "Anyone with the link -> Viewer" (or Publish to web -> CSV)
+    // =========================================================================
+    const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1aYEzTmgYSBSSNDM-lB3PajO4MtZnbRajs6HukJyk8KY/export?format=csv";
+
+    // 30 Verified Hindi RAS 2027 Questions across 3 Chapters (Instant Offline/Fallback Ready)
+    const BUILTIN_QUESTIONS = [
+      // CHAPTER 1: राजस्थान के राज्यपाल (10 Qs)
+      { id: "g1", chapter: "राजस्थान के राज्यपाल", tag: "अनुच्छेद 159", q: "भारतीय संविधान के किस अनुच्छेद के तहत राज्यपाल को पद की शपथ दिलाई जाती है?", options: ["अनुच्छेद 155", "अनुच्छेद 157", "अनुच्छेद 158", "अनुच्छेद 159", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 3, trick: "ट्रिक: \"रकानी कायोस श\" (153–159)", exp: "अनुच्छेद 159 के तहत राज्य के उच्च न्यायालय के मुख्य न्यायाधीश राज्यपाल को पद की शपथ दिलाते हैं।" },
+      { id: "g2", chapter: "राजस्थान के राज्यपाल", tag: "7वां संशोधन", q: "राजस्थान में राजप्रमुख का पद समाप्त कर राज्यपाल का पद किस संविधान संशोधन द्वारा सृजित किया गया?", options: ["प्रथम संशोधन, 1951", "सातवां संशोधन, 1956", "चौबीसवां संशोधन, 1971", "बयालीसवां संशोधन, 1976", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: 7वां संशोधन (1956) → 1 नवंबर 1956 से राज्यपाल पद शुरू", exp: "1 नवंबर 1956 को राजप्रमुख का पद समाप्त कर श्री गुरुमुख निहाल सिंह को राजस्थान का पहला राज्यपाल बनाया गया।" },
+      { id: "g3", chapter: "राजस्थान के राज्यपाल", tag: "अनुच्छेद 161", q: "राज्यपाल की क्षमादान शक्ति (अनुच्छेद 161) के संबंध में कौन-सा कथन सही है?", options: ["मृत्युदंड को पूर्णतः क्षमा कर सकते हैं", "कोर्ट मार्शल की सज़ा माफ़ कर सकते हैं", "राज्य विधि की सज़ा क्षमा कर सकते हैं, किंतु मृत्युदंड पूर्णतः नहीं", "क्षमादान की कोई शक्ति नहीं है", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 2, trick: "ट्रिक: मृत्युदंड की पूर्ण क्षमा व कोर्ट मार्शल = केवल राष्ट्रपति (अनु. 72)", exp: "अनुच्छेद 161 में राज्यपाल को राज्य विधि से जुड़े अपराधों में क्षमादान की शक्ति है, मृत्युदंड की पूर्ण क्षमा व कोर्ट मार्शल में नहीं।" },
+      { id: "g4", chapter: "राजस्थान के राज्यपाल", tag: "अनुच्छेद 213", q: "संविधान के किस अनुच्छेद के तहत राज्यपाल अध्यादेश (Ordinance) जारी कर सकते हैं?", options: ["अनुच्छेद 123", "अनुच्छेद 200", "अनुच्छेद 213", "अनुच्छेद 356", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 2, trick: "ट्रिक: राष्ट्रपति 123 → अंक पलटिए → राज्यपाल 213!", exp: "जब राज्य विधानमंडल सत्र में न हो, तब राज्यपाल अनुच्छेद 213 के तहत अध्यादेश जारी कर सकते हैं।" },
+      { id: "g5", chapter: "राजस्थान के राज्यपाल", tag: "राजस्थान फैक्ट्स", q: "निम्नलिखित में से किस राज्यपाल की मृत्यु राजस्थान के राज्यपाल पद पर रहते हुए नहीं हुई?", options: ["दरबारा सिंह", "निर्मल चंद्र जैन", "मदन लाल खुराना", "शैलेंद्र कुमार सिंह", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 2, trick: "ट्रिक: \"दरबार में निर्मल, एस.के. और प्रभा\"", exp: "मदन लाल खुराना ने 2004 में त्यागपत्र दिया था; शेष चारों का पद पर रहते हुए निधन हुआ।" },
+      { id: "g6", chapter: "राजस्थान के राज्यपाल", tag: "RAS 2026 PYQ", q: "राजस्थान के उन राज्यपालों का सही युग्म पहचानिए जिन्होंने अपने पद से त्यागपत्र दिया था:", options: ["प्रभा राव और शैलेंद्र कुमार सिंह", "मदन लाल खुराना और प्रतिभा देवीसिंह पाटिल", "रघुकुल तिलक और दरबारा सिंह", "प्रतिभा पाटिल और प्रभा राव", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: \"मदन की प्रतिभा\" (मदन लाल खुराना 2004, प्रतिभा पाटिल 2007)", exp: "मदन लाल खुराना और प्रतिभा देवीसिंह पाटिल दोनों ने राजस्थान के राज्यपाल पद से त्यागपत्र दिया था।" },
+      { id: "g7", chapter: "राजस्थान के राज्यपाल", tag: "RPSC PYQ", q: "राजस्थान के एकमात्र राज्यपाल कौन हैं जिनके एक ही कार्यकाल में राष्ट्रपति शासन लगा भी और हटा भी, तथा जो पूर्व में RPSC के सदस्य भी रहे?", options: ["संपूर्णानंद", "हुकुम सिंह", "एम. चेन्ना रेड्डी", "रघुकुल तिलक", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 3, trick: "ट्रिक: रघुकुल तिलक के 3 रिकॉर्ड (RPSC सदस्य + 1980 राष्ट्रपति शासन + 1981 बर्खास्त)", exp: "रघुकुल तिलक के एक ही कार्यकाल में 1980 का तीसरा राष्ट्रपति शासन लागू भी हुआ और समाप्त भी; वे 1958–60 तक RPSC सदस्य रहे।" },
+      { id: "g8", chapter: "राजस्थान के राज्यपाल", tag: "राष्ट्रपति शासन", q: "राजस्थान में चारों राष्ट्रपति शासनों के लागू होते समय राज्यपालों का सही कालानुक्रमिक क्रम क्या है?", options: ["संपूर्णानंद → वेदपाल त्यागी → रघुकुल तिलक → एम. चेन्ना रेड्डी", "हुकुम सिंह → रघुकुल तिलक → वेदपाल त्यागी → बलिराम भगत", "संपूर्णानंद → रघुकुल तिलक → वेदपाल त्यागी → एम. चेन्ना रेड्डी", "गुरुमुख निहाल सिंह → वेदपाल त्यागी → रघुकुल तिलक → एम. चेन्ना रेड्डी", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 0, trick: "ट्रिक: \"संपूर्ण वेद, रघु, रेड्डी\" (1967, 1977, 1980, 1992)", exp: "चारों बार राष्ट्रपति शासन लागू होने के समय राज्यपाल क्रमशः संपूर्णानंद, वेदपाल त्यागी, रघुकुल तिलक और एम. चेन्ना रेड्डी थे।" },
+      { id: "g9", chapter: "राजस्थान के राज्यपाल", tag: "राष्ट्रपति शासन", q: "राजस्थान में सबसे छोटा (44 दिन, 1967) और सबसे लंबा (1992–93) राष्ट्रपति शासन क्रमशः किन मुख्यमंत्रियों के समय लगा?", options: ["हरिदेव जोशी और अशोक गहलोत", "मोहनलाल सुखाड़िया और भैरोंसिंह शेखावत", "भैरोंसिंह शेखावत और मोहनलाल सुखाड़िया", "मोहनलाल सुखाड़िया और हरिदेव जोशी", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: सबसे छोटा 1967 = सुखाड़िया; सबसे लंबा 1992–93 = शेखावत", exp: "पहला राष्ट्रपति शासन (1967) मोहनलाल सुखाड़िया के समय और चौथा (1992–93) भैरोंसिंह शेखावत के समय लगा।" },
+      { id: "g10", chapter: "राजस्थान के राज्यपाल", tag: "महिला राज्यपाल", q: "राजस्थान की तीन महिला राज्यपालों का सही क्रम क्या है?", options: ["प्रभा राव → प्रतिभा पाटिल → मार्गरेट अल्वा", "प्रतिभा पाटिल → मार्गरेट अल्वा → प्रभा राव", "प्रतिभा पाटिल → प्रभा राव → मार्गरेट अल्वा", "मार्गरेट अल्वा → प्रतिभा पाटिल → प्रभा राव", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 2, trick: "ट्रिक: \"प्रतिभा, प्रभा, मार्गरेट\"", exp: "पहली महिला राज्यपाल प्रतिभा देवीसिंह पाटिल (2004), दूसरी प्रभा राव (2009) और तीसरी मार्गरेट अल्वा (2012) रहीं।" },
+
+      // CHAPTER 2: राजस्थान के मुख्यमंत्री (10 Qs)
+      { id: "c1", chapter: "राजस्थान के मुख्यमंत्री", tag: "अनुच्छेद 164(1)", q: "संविधान के अनुच्छेद 164(1) के अनुसार राज्य के मुख्यमंत्री का क्या किया जाता है?", options: ["प्रत्यक्ष निर्वाचन", "राज्यपाल द्वारा नियुक्ति", "राष्ट्रपति द्वारा मनोनयन", "विधानसभा अध्यक्ष द्वारा चयन", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: मुख्यमंत्री का 'निर्वाचन' नहीं, राज्यपाल द्वारा 'नियुक्ति' होती है!", exp: "अनुच्छेद 164(1) के तहत मुख्यमंत्री की नियुक्ति राज्यपाल करते हैं और अन्य मंत्रियों की नियुक्ति CM की सलाह पर होती है।" },
+      { id: "c2", chapter: "राजस्थान के मुख्यमंत्री", tag: "91वां संशोधन", q: "91वें संविधान संशोधन अधिनियम, 2003 के अनुसार राजस्थान (200 सीटें) में मुख्यमंत्री सहित अधिकतम कितने मंत्री हो सकते हैं?", options: ["20 मंत्री", "25 मंत्री", "30 मंत्री", "35 मंत्री", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 2, trick: "ट्रिक: 200 सीटों का 15% = अधिकतम 30 मंत्री (CM सहित) व न्यूनतम 12", exp: "अनुच्छेद 164(1क) के अनुसार CM सहित मंत्रियों की कुल संख्या विधानसभा सीटों के 15% (30) से अधिक नहीं हो सकती।" },
+      { id: "c3", chapter: "राजस्थान के मुख्यमंत्री", tag: "अनुच्छेद 164(4)", q: "कोई व्यक्ति जो राज्य विधानसभा का सदस्य नहीं है, अधिकतम कितने समय तक मुख्यमंत्री या मंत्री रह सकता है?", options: ["3 महीने", "6 महीने", "1 वर्ष", "बिल्कुल नहीं बन सकता", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: अनुच्छेद 164(4) → बिना MLA बने अधिकतम 6 महीने", exp: "गैर-विधायक व्यक्ति मुख्यमंत्री या मंत्री बन सकता है, बशर्ते 6 महीने के भीतर विधानसभा की सदस्यता प्राप्त कर ले।" },
+      { id: "c4", chapter: "राजस्थान के मुख्यमंत्री", tag: "अनुच्छेद 167", q: "भारतीय संविधान के किस अनुच्छेद में मुख्यमंत्री के राज्यपाल के प्रति संवैधानिक कर्तव्यों का उल्लेख है?", options: ["अनुच्छेद 163", "अनुच्छेद 164", "अनुच्छेद 166", "अनुच्छेद 167", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 3, trick: "ट्रिक: 163 सलाह, 164 नियुक्ति, 166 कामकाज, 167 कर्तव्य!", exp: "अनुच्छेद 167 मुख्यमंत्री को मंत्रिपरिषद के निर्णय और प्रशासनिक जानकारी राज्यपाल को देने का संवैधानिक कर्तव्य सौंपता है।" },
+      { id: "c5", chapter: "राजस्थान के मुख्यमंत्री", tag: "मनोनीत व निर्वाचित", q: "राजस्थान के एकमात्र मुख्यमंत्री कौन हैं जो पहले मनोनीत और बाद में निर्वाचित दोनों रहे?", options: ["हीरालाल शास्त्री", "सी. एस. वेंकटाचारी", "जयनारायण व्यास", "टीकाराम पालीवाल", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 2, trick: "ट्रिक: तीन मनोनीत CM = \"हीरा, वेंकट, जय\" — जयनारायण व्यास दोनों रहे!", exp: "हीरालाल शास्त्री, सी. एस. वेंकटाचारी और जयनारायण व्यास मनोनीत CM थे; जयनारायण व्यास बाद में निर्वाचित CM भी बने।" },
+      { id: "c6", chapter: "राजस्थान के मुख्यमंत्री", tag: "RAS 2023 PYQ", q: "राजस्थान में सबसे कम अवधि (मात्र 16 दिन, 1985) तक मुख्यमंत्री रहने वाले नेता कौन थे?", options: ["बरकतुल्लाह खान", "हीरालाल देवपुरा", "टीकाराम पालीवाल", "जगन्नाथ पहाड़िया", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: सबसे लंबा सुखाड़िया (17 साल); सबसे छोटा हीरालाल देवपुरा (16 दिन)!", exp: "हीरालाल देवपुरा 23 फरवरी से 10 मार्च 1985 तक मात्र 16 दिन CM रहे (और विधानसभा अध्यक्ष भी रहे)।" },
+      { id: "c7", chapter: "राजस्थान के मुख्यमंत्री", tag: "RAS 2024 PYQ", q: "राजस्थान के किस मुख्यमंत्री ने सर्वाधिक बार राष्ट्रपति शासन का सामना किया?", options: ["हरिदेव जोशी", "भैरोंसिंह शेखावत", "जयनारायण व्यास", "शिवचरण माथुर", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: भैरोंसिंह शेखावत — पहले गैर-कांग्रेसी CM व 2 बार राष्ट्रपति शासन (1980, 1992)", exp: "1980 और 1992 के दोनों राष्ट्रपति शासन भैरोंसिंह शेखावत की सरकार के समय लगे थे।" },
+      { id: "c8", chapter: "राजस्थान के मुख्यमंत्री", tag: "RAS 2026 PYQ", q: "राजस्थान के इनमें से कौन से मुख्यमंत्री अपनी नियुक्ति के समय राज्यसभा के सदस्य थे?", options: ["हरिदेव जोशी (1973)", "जगन्नाथ पहाड़िया (1980)", "भैरोंसिंह शेखावत (1977)", "अशोक गहलोत (1998)", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 2, trick: "ट्रिक: गैर-MLA CM = \"भैरों, जगन्नाथ, हरि, अशोक\" — 1977 में शेखावत राज्यसभा MP थे!", exp: "1977 में CM बनते समय भैरोंसिंह शेखावत मध्य प्रदेश से राज्यसभा सांसद थे, बाद में छबड़ा से उपचुनाव जीता।" },
+      { id: "c9", chapter: "राजस्थान के मुख्यमंत्री", tag: "RPSC PYQ", q: "निम्नलिखित में से राजस्थान के कौन से मुख्यमंत्री कभी किसी राज्य के राज्यपाल नहीं रहे?", options: ["हरिदेव जोशी", "शिवचरण माथुर", "जगन्नाथ पहाड़िया", "भैरोंसिंह शेखावत", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 3, trick: "ट्रिक: राज्यपाल बने CM = \"सुखाड़िया, हरि, शिव, जगन्नाथ\"; शेखावत उपराष्ट्रपति बने!", exp: "सुखाड़िया, हरिदेव जोशी, शिवचरण माथुर व जगन्नाथ पहाड़िया राज्यपाल रहे, जबकि भैरोंसिंह शेखावत भारत के उपराष्ट्रपति बने।" },
+      { id: "c10", chapter: "राजस्थान के मुख्यमंत्री", tag: "उपमुख्यमंत्री", q: "राजस्थान की पहली महिला उपमुख्यमंत्री कौन थीं?", options: ["वसुंधरा राजे", "कमला बेनीवाल", "दीया कुमारी", "सुमित्रा सिंह", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: 7 उपमुख्यमंत्री = \"टीका, हरि, बनवारी-कमला, सचिन, दीया-प्रेम\"", exp: "कमला बेनीवाल 2003 में पहली महिला उपमुख्यमंत्री बनीं; वर्तमान में दीया कुमारी व प्रेमचंद बैरवा उपमुख्यमंत्री हैं।" },
+
+      // CHAPTER 3: राजस्थान विधानसभा एवं महाधिवक्ता (10 Qs)
+      { id: "v1", chapter: "विधानसभा एवं महाधिवक्ता", tag: "सीटों का इतिहास", q: "राजस्थान विधानसभा की सीटें छठी विधानसभा (1977) से बढ़कर कितनी हो गईं?", options: ["160", "176", "184", "200", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 3, trick: "ट्रिक: 160 → 176 → 184 → 200 (पहली 160; छठी से 200)", exp: "पहली विधानसभा में 160, दूसरी-तीसरी में 176, चौथी-पाँचवीं में 184 और छठी विधानसभा (1977) से 200 सीटें हैं।" },
+      { id: "v2", chapter: "विधानसभा एवं महाधिवक्ता", tag: "आरक्षित सीटें", q: "राजस्थान विधानसभा की 200 सीटों में SC व ST के लिए क्रमशः कितनी सीटें आरक्षित हैं?", options: ["34 SC और 25 ST", "25 SC और 34 ST", "30 SC और 20 ST", "36 SC और 24 ST", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 0, trick: "ट्रिक: 34 SC + 25 ST = कुल 59 आरक्षित सीटें", exp: "राजस्थान विधानसभा की 200 सीटों में 34 सीटें अनुसूचित जाति (SC) और 25 सीटें अनुसूचित जनजाति (ST) के लिए आरक्षित हैं।" },
+      { id: "v3", chapter: "विधानसभा एवं महाधिवक्ता", tag: "प्रथम अध्यक्ष", q: "राजस्थान विधानसभा के प्रथम अध्यक्ष (1952) और प्रथम उपाध्यक्ष क्रमशः कौन थे?", options: ["रामनिवास मिर्धा और निरंजन नाथ आचार्य", "नरोत्तम लाल जोशी और लाल सिंह शक्तावत", "लक्ष्मण सिंह और तारा भंडारी", "पूनम चंद विश्नोई और हीरालाल देवपुरा", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: नरोत्तम पहले, मिर्धा लंबे, समर्थ छोटे, सुमित्रा पहली महिला!", exp: "पहली विधानसभा (1952) के प्रथम अध्यक्ष नरोत्तम लाल जोशी (झुंझुनू) और प्रथम उपाध्यक्ष लाल सिंह शक्तावत थे।" },
+      { id: "v4", chapter: "विधानसभा एवं महाधिवक्ता", tag: "सर्वाधिक कार्यकाल", q: "राजस्थान विधानसभा के सबसे लंबे कार्यकाल (10 वर्ष) वाले अध्यक्ष कौन थे?", options: ["नरोत्तम लाल जोशी", "रामनिवास मिर्धा", "परसराम मदेरणा", "कैलाश मेघवाल", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: रामनिवास मिर्धा — 2nd व 3rd विधानसभा में लगातार 10 साल अध्यक्ष", exp: "रामनिवास मिर्धा 1957 से 1967 तक लगातार 10 वर्ष विधानसभा अध्यक्ष रहे और बाद में राज्यसभा के उपसभापति बने।" },
+      { id: "v5", chapter: "विधानसभा एवं महाधिवक्ता", tag: "महिला अध्यक्ष", q: "राजस्थान विधानसभा की पहली महिला अध्यक्ष (12वीं विधानसभा) कौन थीं?", options: ["तारा भंडारी", "वसुंधरा राजे", "सुमित्रा सिंह", "कमला बेनीवाल", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 2, trick: "ट्रिक: पहली महिला अध्यक्ष सुमित्रा सिंह; पहली महिला उपाध्यक्ष तारा भंडारी", exp: "सुमित्रा सिंह 12वीं विधानसभा (2004–2009) में राजस्थान की पहली महिला विधानसभा अध्यक्ष बनीं।" },
+      { id: "v6", chapter: "विधानसभा एवं महाधिवक्ता", tag: "16वीं विधानसभा", q: "वर्तमान 16वीं राजस्थान विधानसभा के अध्यक्ष (दिसंबर 2023 से) कौन हैं?", options: ["सी. पी. जोशी", "वासुदेव देवनानी", "टीकाराम जूली", "कालीचरण सराफ", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: 16वीं विधानसभा — अध्यक्ष वासुदेव देवनानी व नेता प्रतिपक्ष टीकाराम जूली", exp: "श्री वासुदेव देवनानी 21 दिसंबर 2023 से 16वीं राजस्थान विधानसभा के अध्यक्ष हैं।" },
+      { id: "v7", chapter: "विधानसभा एवं महाधिवक्ता", tag: "अनुच्छेद 165", q: "संविधान के किस अनुच्छेद के अंतर्गत राज्य के महाधिवक्ता (Advocate General) की नियुक्ति राज्यपाल द्वारा की जाती है?", options: ["अनुच्छेद 76", "अनुच्छेद 165", "अनुच्छेद 177", "अनुच्छेद 194", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: केंद्र में महान्यायवादी 76 → राज्य में महाधिवक्ता 165", exp: "अनुच्छेद 165 के तहत राज्यपाल उच्च न्यायालय के न्यायाधीश की योग्यता रखने वाले व्यक्ति को महाधिवक्ता नियुक्त करते हैं।" },
+      { id: "v8", chapter: "विधानसभा एवं महाधिवक्ता", tag: "अनुच्छेद 177", q: "संविधान के किस अनुच्छेद के तहत महाधिवक्ता को राज्य विधानमंडल की कार्यवाही में भाग लेने व बोलने का अधिकार है (बिना मत दिए)?", options: ["अनुच्छेद 165", "अनुच्छेद 174", "अनुच्छेद 177", "अनुच्छेद 178", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 2, trick: "ट्रिक: 165 नियुक्ति, 177 सदन में बोलने का अधिकार (वोट नहीं)", exp: "अनुच्छेद 177 महाधिवक्ता को विधानसभा की कार्यवाही व समितियों में बोलने का अधिकार देता है, किंतु मतदान का अधिकार नहीं।" },
+      { id: "v9", chapter: "विधानसभा एवं महाधिवक्ता", tag: "RAS 2026 PYQ", q: "महाधिवक्ता के रूप में प्रथम बार राजस्थान विधानसभा की कार्यवाही में किसने भाग लिया था?", options: ["के. एस. हजेला", "एस. के. तिवारी", "एल. एम. सिंघवी", "जी. सी. कासलीवाल", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 0, trick: "ट्रिक: 1956 के बाद पहले AG जी.सी. कासलीवाल; विधानसभा कार्यवाही में पहली बार भाग लेने वाले AG = के.एस. हजेला!", exp: "यह सीधा RAS 2026 प्रीलिम्स का प्रश्न था — महाधिवक्ता के रूप में पहली बार विधानसभा कार्यवाही में के. एस. हजेला ने भाग लिया था।" },
+      { id: "v10", chapter: "विधानसभा एवं महाधिवक्ता", tag: "वर्तमान महाधिवक्ता", q: "राजस्थान के वर्तमान (19वें) महाधिवक्ता (फरवरी 2024 से) कौन हैं?", options: ["महेंद्र सिंह सिंघवी", "राजेंद्र प्रसाद गुप्ता", "नरपत मल लोढ़ा", "आर. के. रस्तोगी", "अनुत्तरित प्रश्न (Skip — 0 अंक)"], ans: 1, trick: "ट्रिक: वर्तमान 19वें AG = राजेंद्र प्रसाद गुप्ता (3 फरवरी 2024 से)", exp: "वरिष्ठ अधिवक्ता राजेंद्र प्रसाद गुप्ता को 3 फरवरी 2024 को राजस्थान का 19वां महाधिवक्ता नियुक्त किया गया।" }
+    ];
+
+    const POS_MARK = 4 / 3;
+    const NEG_MARK = 4 / 9;
+
+    // Telegram WebApp Init
+    try {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+        window.Telegram.WebApp.setHeaderColor("#070b14");
+      }
+    } catch (e) {}
+
+    let allQuestions = [...BUILTIN_QUESTIONS];
+    let activeChapter = "";
+    let activeQuestions = [];
+    let currentIndex = 0;
+    let answers = {};
+    let practiceMode = true;
+    let timerEnabled = false;
+    let timeLeft = 30;
+    let timerInterval = null;
+    let streak = 0;
+    let activeFilter = "all";
+    let currentView = "home"; // home | quiz | result | data | rank
+
+    const toastEl = document.getElementById("toast");
+    const streakPill = document.getElementById("streakPill");
+    const streakCount = document.getElementById("streakCount");
+    const timerToggleBtn = document.getElementById("timerToggleBtn");
+    const quizHud = document.getElementById("quizHud");
+    const hudChapter = document.getElementById("hudChapter");
+    const modeToggleBtn = document.getElementById("modeToggleBtn");
+    const hudScore = document.getElementById("hudScore");
+    const hudProgressBar = document.getElementById("hudProgressBar");
+    const timerBarWrap = document.getElementById("timerBarWrap");
+    const timerBarFill = document.getElementById("timerBarFill");
+    const timerText = document.getElementById("timerText");
+
+    const homeView = document.getElementById("homeView");
+    const quizView = document.getElementById("quizView");
+    const resultView = document.getElementById("resultView");
+    const rankView = document.getElementById("rankView");
+
+    const heroTotalQs = document.getElementById("heroTotalQs");
+    const heroTotalCh = document.getElementById("heroTotalCh");
+    const chapterCards = document.getElementById("chapterCards");
+    const questionPalette = document.getElementById("questionPalette");
+    const qTag = document.getElementById("qTag");
+    const qStatusPill = document.getElementById("qStatusPill");
+    const questionText = document.getElementById("questionText");
+    const optionsContainer = document.getElementById("optionsContainer");
+    const explanationBox = document.getElementById("explanationBox");
+    const expHeader = document.getElementById("expHeader");
+    const expTrick = document.getElementById("expTrick");
+    const expText = document.getElementById("expText");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const finishBtn = document.getElementById("finishBtn");
+
+    const resultChapterLabel = document.getElementById("resultChapterLabel");
+    const scoreRing = document.getElementById("scoreRing");
+    const finalScoreNum = document.getElementById("finalScoreNum");
+    const finalScoreMax = document.getElementById("finalScoreMax");
+    const resultFeedback = document.getElementById("resultFeedback");
+    const statCorrect = document.getElementById("statCorrect");
+    const statWrong = document.getElementById("statWrong");
+    const statSkipped = document.getElementById("statSkipped");
+    const statAccuracy = document.getElementById("statAccuracy");
+    const shareScoreBtn = document.getElementById("shareScoreBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const shuffleRestartBtn = document.getElementById("shuffleRestartBtn");
+    const reviewList = document.getElementById("reviewList");
+
+    const bestScoresList = document.getElementById("bestScoresList");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2300);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function startQuestionTimer() {
+      stopTimer();
+      if (!timerEnabled || currentView !== "quiz") {
+        timerBarWrap.classList.add("hidden");
+        return;
+      }
+      const item = activeQuestions[currentIndex];
+      if (!item || answers[item.id] !== undefined) {
+        timerBarWrap.classList.add("hidden");
+        return;
+      }
+      timeLeft = 30;
+      timerBarWrap.classList.remove("hidden");
+      updateTimerVisual();
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerVisual();
+        if (timeLeft <= 0) {
+          stopTimer();
+          if (answers[item.id] === undefined) {
+            answers[item.id] = 4; // Auto-mark Option 5 (Skip) on timeout!
+            streak = 0;
+            showToast("⏱ समय समाप्त — ऑप्शन (5) मार्क किया गया!");
+            render();
+          }
+        }
+      }, 1000);
+    }
+
+    function updateTimerVisual() {
+      const pct = Math.max(0, (timeLeft / 30) * 100);
+      timerBarFill.style.width = `${pct}%`;
+      timerBarFill.className = "h-1 rounded-full transition-all duration-1000 " +
+        (timeLeft <= 8 ? "bg-rose-500" : timeLeft <= 15 ? "bg-amber-400" : "bg-emerald-400");
+      timerText.textContent = `${timeLeft}s`;
+      timerText.className = "text-[11px] font-mono font-bold w-7 text-right " +
+        (timeLeft <= 8 ? "text-rose-400" : timeLeft <= 15 ? "text-amber-300" : "text-emerald-300");
+    }
+
+    function getBestScores() {
+      try { return JSON.parse(localStorage.getItem("paridhi_best_scores") || "{}"); }
+      catch (e) { return {}; }
+    }
+
+    function saveBestScore(ch, net, maxS, acc) {
+      try {
+        const map = getBestScores();
+        if (!map[ch] || net > map[ch].net) {
+          map[ch] = { net: Number(net.toFixed(2)), max: Number(maxS.toFixed(2)), acc };
+          localStorage.setItem("paridhi_best_scores", JSON.stringify(map));
+        }
+      } catch (e) {}
+    }
+
+    function parseCSV(text) {
+      const clean = text.replace(/^\uFEFF/, "");
+      const rows = [];
+      let row = [], field = "", inQuotes = false;
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i], nxt = clean[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && nxt === '"') { field += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else field += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ",") { row.push(field.trim()); field = ""; }
+          else if (ch === "\n" || ch === "\r") {
+            if (ch === "\r" && nxt === "\n") i++;
+            row.push(field.trim());
+            if (row.some((c) => c.length > 0)) rows.push(row);
+            row = []; field = "";
+          } else field += ch;
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field.trim());
+        if (row.some((c) => c.length > 0)) rows.push(row);
+      }
+      return rows;
+    }
+
+    function csvRowsToQuestions(rows) {
+      if (rows.length < 2) return [];
+      const out = [];
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (r.length < 8) continue;
+        const ansNum = parseInt(r[7], 10);
+        if (!r[2] || !r[3] || !r[4] || isNaN(ansNum) || ansNum < 1 || ansNum > 4) continue;
+        out.push({
+          id: `sheet-${i}`,
+          chapter: r[0] || "सामान्य क्विज़",
+          tag: r[1] || "PARIDHI LIVE",
+          q: r[2],
+          options: [r[3], r[4], r[5] || "-", r[6] || "-", "अनुत्तरित प्रश्न (Skip — 0 अंक)"],
+          ans: ansNum - 1,
+          trick: r[8] || "",
+          exp: r[9] || ""
+        });
+      }
+      return out;
+    }
+
+    async function loadFromSheetUrl(url) {
+      if (!url || !url.startsWith("https://")) return;
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) return;
+        const txt = await resp.text();
+        if (txt.trim().startsWith("<!DOCTYPE") || txt.trim().startsWith("<html")) return;
+        const qs = csvRowsToQuestions(parseCSV(txt));
+        if (qs.length > 0) {
+          allQuestions = qs;
+          render();
+        }
+      } catch (e) {}
+    }
+
+    function getChapters() {
+      const m = new Map();
+      for (const q of allQuestions) {
+        if (!m.has(q.chapter)) m.set(q.chapter, []);
+        m.get(q.chapter).push(q);
+      }
+      return Array.from(m.entries());
+    }
+
+    function startQuiz(chName, list, shuffle) {
+      stopTimer();
+      activeChapter = chName;
+      activeQuestions = [...list];
+      if (shuffle) {
+        for (let i = activeQuestions.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [activeQuestions[i], activeQuestions[j]] = [activeQuestions[j], activeQuestions[i]];
+        }
+      }
+      answers = {};
+      currentIndex = 0;
+      streak = 0;
+      activeFilter = "all";
+      currentView = "quiz";
+      render();
+      startQuestionTimer();
+    }
+
+    function computeStats() {
+      let correct = 0, wrong = 0, skipped = 0;
+      for (const item of activeQuestions) {
+        const p = answers[item.id];
+        if (p === undefined) continue;
+        if (p === 4) skipped++;
+        else if (p === item.ans) correct++;
+        else wrong++;
+      }
+      const attempted = correct + wrong;
+      const net = correct * POS_MARK - wrong * NEG_MARK;
+      const maxScore = activeQuestions.length * POS_MARK;
+      const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+      return { correct, wrong, skipped, attempted, net, maxScore, accuracy };
+    }
+
+    function renderHome() {
+      const chapters = getChapters();
+      const bests = getBestScores();
+      heroTotalQs.textContent = String(allQuestions.length);
+      heroTotalCh.textContent = String(chapters.length);
+      chapterCards.innerHTML = "";
+
+      chapters.forEach(([name, list], idx) => {
+        const maxM = (list.length * POS_MARK).toFixed(2);
+        const b = bests[name];
+        const card = document.createElement("div");
+        card.className = "glass rounded-2xl p-4 hover:border-amber-400/40 transition flex items-center justify-between gap-3";
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25">अध्याय ${idx + 1}</span>
+              <span class="text-[11px] text-slate-400 font-semibold">${list.length} Qs • ${maxM} अंक</span>
+            </div>
+            <h3 class="text-base font-bold text-white truncate">${name}</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">${b ? `🏆 सर्वश्रेष्ठ: ${b.net} / ${b.max} (${b.acc}%)` : "अभी तक प्रयास नहीं किया"}</p>
+          </div>
+          <button type="button" class="play-ch-btn shrink-0 px-4 py-2.5 rounded-xl gold-gradient text-slate-950 font-extrabold text-xs shadow-lg shadow-amber-500/15 cursor-pointer">
+            खेलें →
+          </button>
+        `;
+        card.querySelector(".play-ch-btn").addEventListener("click", () => startQuiz(name, list, false));
+        chapterCards.appendChild(card);
+      });
+    }
+
+    function renderQuiz() {
+      const item = activeQuestions[currentIndex];
+      const picked = answers[item.id];
+      const isLocked = practiceMode && picked !== undefined;
+      const stats = computeStats();
+
+      hudChapter.textContent = `${activeChapter} (${currentIndex + 1}/${activeQuestions.length})`;
+      modeToggleBtn.textContent = practiceMode ? "प्रैक्टिस" : "एग्जाम";
+      hudScore.textContent = practiceMode ? `${stats.net.toFixed(2)}` : `${Object.keys(answers).length}/${activeQuestions.length}`;
+      hudProgressBar.style.width = `${((currentIndex + 1) / activeQuestions.length) * 100}%`;
+
+      if (streak > 0) {
+        streakCount.textContent = String(streak);
+        streakPill.classList.remove("hidden");
+        streakPill.classList.add("inline-flex");
+      } else {
+        streakPill.classList.add("hidden");
+        streakPill.classList.remove("inline-flex");
+      }
+
+      // Palette
+      questionPalette.innerHTML = "";
+      activeQuestions.forEach((qItem, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = String(idx + 1);
+        const p = answers[qItem.id];
+        let cls = "w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-[11px] font-bold border cursor-pointer transition ";
+        if (idx === currentIndex) cls += "ring-2 ring-amber-400 ring-offset-1 ring-offset-slate-950 ";
+        if (p === undefined) cls += "bg-white/5 text-slate-400 border-white/10";
+        else if (p === 4) cls += "bg-slate-600/40 text-slate-200 border-slate-500/50";
+        else if (practiceMode) cls += p === qItem.ans ? "bg-emerald-500 text-slate-950 border-emerald-400" : "bg-rose-500 text-white border-rose-400";
+        else cls += "bg-indigo-500 text-white border-indigo-400";
+        b.className = cls;
+        b.addEventListener("click", () => {
+          currentIndex = idx;
+          render();
+          startQuestionTimer();
+        });
+        questionPalette.appendChild(b);
+      });
+
+      qTag.textContent = item.tag;
+      qStatusPill.textContent = picked === undefined
+        ? `प्रश्न ${currentIndex + 1} / ${activeQuestions.length}`
+        : picked === 4 ? "ऑप्शन 5 (0 अंक)"
+        : practiceMode ? (picked === item.ans ? "सही (+1.33)" : "गलत (−0.44)")
+        : `चुना: (${picked + 1})`;
+
+      questionText.textContent = `${currentIndex + 1}. ${item.q}`;
+      optionsContainer.innerHTML = "";
+
+      item.options.forEach((optText, optIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = isLocked;
+
+        let cls = "opt-tile w-full text-left px-3.5 py-3 rounded-xl border flex items-start gap-3 text-sm sm:text-base font-medium ";
+        if (isLocked) {
+          if (optIdx === item.ans) cls += "bg-emerald-500/20 border-emerald-400 text-emerald-100 font-bold shadow-lg shadow-emerald-500/10";
+          else if (optIdx === picked && picked !== 4) cls += "bg-rose-500/20 border-rose-400 text-rose-100";
+          else if (optIdx === picked && picked === 4) cls += "bg-slate-700/60 border-slate-400 text-slate-200";
+          else cls += "bg-white/[0.02] border-white/5 text-slate-500";
+        } else if (picked === optIdx) {
+          cls += "bg-amber-500/20 border-amber-400 text-amber-100 font-bold cursor-pointer";
+        } else if (optIdx === 4) {
+          cls += "bg-white/[0.03] hover:bg-white/[0.08] border-dashed border-slate-600 text-slate-400 cursor-pointer";
+        } else {
+          cls += "bg-white/[0.04] hover:bg-white/[0.09] hover:border-amber-400/50 border-white/10 text-slate-100 cursor-pointer";
+        }
+        btn.className = cls;
+
+        const badge = document.createElement("span");
+        badge.className = "shrink-0 w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black " +
+          (isLocked && optIdx === item.ans ? "bg-emerald-400 text-slate-950"
+            : isLocked && optIdx === picked && picked !== 4 ? "bg-rose-500 text-white"
+            : picked === optIdx ? "bg-amber-400 text-slate-950"
+            : "bg-white/10 text-slate-300");
+        badge.textContent = String(optIdx + 1);
+
+        const label = document.createElement("span");
+        label.className = "pt-0.5 leading-snug";
+        label.textContent = optText;
+
+        btn.appendChild(badge);
+        btn.appendChild(label);
+
+        btn.addEventListener("click", () => {
+          stopTimer();
+          answers[item.id] = optIdx;
+          if (practiceMode) {
+            if (optIdx === item.ans) streak++;
+            else streak = 0;
+          }
+          render();
+        });
+        optionsContainer.appendChild(btn);
+      });
+
+      if (isLocked) {
+        explanationBox.classList.remove("hidden");
+        if (picked === item.ans) {
+          explanationBox.className = "mt-4 rounded-2xl p-4 border bg-emerald-500/10 border-emerald-400/30";
+          expHeader.textContent = "✨ शानदार! बिल्कुल सही (+1.33 अंक)";
+          expHeader.className = "font-extrabold mb-1.5 text-emerald-300 text-sm";
+        } else if (picked === 4) {
+          explanationBox.className = "mt-4 rounded-2xl p-4 border bg-slate-800/70 border-slate-600";
+          expHeader.textContent = `🛡️ स्मार्ट स्किप (0 अंक) • सही उत्तर: (${item.ans + 1})`;
+          expHeader.className = "font-extrabold mb-1.5 text-slate-200 text-sm";
+        } else {
+          explanationBox.className = "mt-4 rounded-2xl p-4 border bg-rose-500/10 border-rose-400/30";
+          expHeader.textContent = `❌ गलत (−0.44 अंक) • सही उत्तर: (${item.ans + 1}) ${item.options[item.ans]}`;
+          expHeader.className = "font-extrabold mb-1.5 text-rose-300 text-sm";
+        }
+        if (item.trick) {
+          expTrick.textContent = item.trick;
+          expTrick.classList.remove("hidden");
+        } else {
+          expTrick.classList.add("hidden");
+        }
+        expText.textContent = item.exp || "";
+      } else {
+        explanationBox.classList.add("hidden");
+      }
+
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === activeQuestions.length - 1;
+    }
+
+    function renderResults() {
+      stopTimer();
+      const s = computeStats();
+      const totalSkipped = s.skipped + (activeQuestions.length - (s.correct + s.wrong + s.skipped));
+      saveBestScore(activeChapter, s.net, s.maxScore, s.accuracy);
+
+      resultChapterLabel.textContent = `PARIDHI LIVE • ${activeChapter}`;
+      finalScoreNum.textContent = s.net.toFixed(2);
+      finalScoreMax.textContent = `/ ${s.maxScore.toFixed(2)}`;
+      statCorrect.textContent = String(s.correct);
+      statWrong.textContent = String(s.wrong);
+      statSkipped.textContent = String(totalSkipped);
+      statAccuracy.textContent = `${s.accuracy}%`;
+
+      const pct = s.maxScore > 0 ? Math.max(0, Math.min(1, s.net / s.maxScore)) : 0;
+      const circumference = 326.73;
+      scoreRing.style.strokeDashoffset = String(circumference * (1 - pct));
+      scoreRing.style.stroke = pct >= 0.7 ? "#34D399" : pct >= 0.45 ? "#FBBF24" : "#FB7185";
+
+      resultFeedback.textContent = pct >= 0.75
+        ? "🔥 टॉप रैंकर प्रदर्शन! यह चैप्टर अब पूरी तरह आपकी मुट्ठी में है।"
+        : pct >= 0.45
+        ? "👏 बढ़िया कोशिश! नीचे गलत सवालों की ट्रिक्स रिवाइज़ करके शफल टेस्ट दें।"
+        : "💪 मजबूत शुरुआत! नीचे हर सवाल की ट्रिक पढ़ें और एक बार फिर से खेलें।";
+
+      document.querySelectorAll(".filter-btn").forEach((b) => {
+        const f = b.getAttribute("data-filter");
+        b.className = "filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer " +
+          (f === activeFilter ? "gold-gradient text-slate-950" : "bg-white/10 text-slate-300");
+      });
+
+      reviewList.innerHTML = "";
+      let shown = 0;
+      activeQuestions.forEach((item, idx) => {
+        const p = answers[item.id];
+        const status = (p === undefined || p === 4) ? "skipped" : (p === item.ans ? "correct" : "wrong");
+        if (activeFilter !== "all" && activeFilter !== status) return;
+        shown++;
+        const card = document.createElement("div");
+        const bCls = status === "correct" ? "border-emerald-400/30 bg-emerald-500/10"
+          : status === "wrong" ? "border-rose-400/30 bg-rose-500/10" : "border-white/10 bg-white/[0.03]";
+        card.className = `rounded-xl p-3.5 border ${bCls} text-xs sm:text-sm`;
+        const badge = status === "correct" ? `<span class="text-emerald-300 font-bold">सही (+1.33)</span>`
+          : status === "wrong" ? `<span class="text-rose-300 font-bold">गलत (−0.44) • चुना (${p + 1})</span>`
+          : `<span class="text-slate-400 font-bold">ऑप्शन 5 (0)</span>`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-bold text-amber-300">Q${idx + 1} • ${item.tag}</span>${badge}
+          </div>
+          <p class="font-bold text-white mb-1">${item.q}</p>
+          <p class="text-emerald-300 font-semibold mb-1.5">सही उत्तर: (${item.ans + 1}) ${item.options[item.ans]}</p>
+          ${item.trick ? `<p class="text-amber-200 bg-amber-500/15 border border-amber-400/25 rounded-lg px-2.5 py-1 font-semibold mb-1.5">${item.trick}</p>` : ""}
+          ${item.exp ? `<p class="text-slate-300">${item.exp}</p>` : ""}
+        `;
+        reviewList.appendChild(card);
+      });
+      if (shown === 0) reviewList.innerHTML = `<p class="text-center text-xs text-slate-400 py-4">इस श्रेणी में कोई प्रश्न नहीं है।</p>`;
+    }
+
+    function renderRank() {
+      const chapters = getChapters();
+      const bests = getBestScores();
+      bestScoresList.innerHTML = "";
+      chapters.forEach(([name, list]) => {
+        const b = bests[name];
+        const maxM = (list.length * POS_MARK).toFixed(2);
+        const pct = b && b.max > 0 ? Math.max(0, Math.min(100, Math.round((b.net / b.max) * 100))) : 0;
+        const row = document.createElement("div");
+        row.className = "rounded-xl bg-white/5 border border-white/10 p-3.5";
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2 text-xs sm:text-sm mb-1.5">
+            <span class="font-bold text-white">${name}</span>
+            <span class="font-extrabold text-amber-300">${b ? `${b.net} / ${b.max}` : `0 / ${maxM}`}</span>
+          </div>
+          <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+            <div class="gold-gradient h-2 rounded-full" style="width: ${pct}%;"></div>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1">${b ? `सटीकता: ${b.acc}%` : "अभी तक कोई स्कोर नहीं"}</div>
+        `;
+        bestScoresList.appendChild(row);
+      });
+    }
+
+    function updateNavHighlight() {
+      const navMap = currentView === "quiz" || currentView === "result" ? "mega" : currentView;
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        const key = b.getAttribute("data-nav");
+        const active = key === navMap;
+        b.className = "nav-btn py-2 rounded-xl text-[11px] font-bold flex flex-col items-center gap-0.5 cursor-pointer transition " +
+          (active ? "gold-gradient text-slate-950 shadow-md" : "text-slate-300 hover:bg-white/5");
+      });
+    }
+
+    function render() {
+      homeView.classList.toggle("hidden", currentView !== "home");
+      quizView.classList.toggle("hidden", currentView !== "quiz");
+      resultView.classList.toggle("hidden", currentView !== "result");
+      rankView.classList.toggle("hidden", currentView !== "rank");
+      quizHud.classList.toggle("hidden", currentView !== "quiz");
+
+      if (currentView !== "quiz") {
+        stopTimer();
+        streakPill.classList.add("hidden");
+        streakPill.classList.remove("inline-flex");
+      }
+
+      if (currentView === "home") renderHome();
+      else if (currentView === "quiz") renderQuiz();
+      else if (currentView === "result") renderResults();
+      else if (currentView === "rank") renderRank();
+      updateNavHighlight();
+    }
+
+    // Bottom Navigation Listeners
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dest = btn.getAttribute("data-nav");
+        if (dest === "mega") startQuiz("मेगा मिक्स टेस्ट", allQuestions, true);
+        else { currentView = dest; render(); }
+      });
+    });
+
+    timerToggleBtn.addEventListener("click", () => {
+      timerEnabled = !timerEnabled;
+      timerToggleBtn.textContent = timerEnabled ? "⏱ 30s: चालू" : "⏱ 30s: बंद";
+      timerToggleBtn.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl border cursor-pointer " +
+        (timerEnabled ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/35" : "bg-white/5 text-slate-200 border-white/10");
+      if (currentView === "quiz") startQuestionTimer();
+    });
+
+    modeToggleBtn.addEventListener("click", () => { practiceMode = !practiceMode; render(); });
+    prevBtn.addEventListener("click", () => { if (currentIndex > 0) { currentIndex--; render(); startQuestionTimer(); } });
+    nextBtn.addEventListener("click", () => { if (currentIndex < activeQuestions.length - 1) { currentIndex++; render(); startQuestionTimer(); } });
+    finishBtn.addEventListener("click", () => { currentView = "result"; activeFilter = "all"; render(); });
+    restartBtn.addEventListener("click", () => startQuiz(activeChapter, activeQuestions, false));
+    shuffleRestartBtn.addEventListener("click", () => startQuiz(activeChapter, activeQuestions, true));
+
+    shareScoreBtn.addEventListener("click", () => {
+      const s = computeStats();
+      const txt = `🏆 PARIDHI LIVE Quiz — ${activeChapter}\n📊 स्कोर: ${s.net.toFixed(2)} / ${s.maxScore.toFixed(2)}\n✅ सही: ${s.correct} | ❌ गलत: ${s.wrong} | 🛡️ ऑप्शन 5: ${s.skipped} | 🎯 सटीकता: ${s.accuracy}%\n🔗 https://t.me/Joinparidhi | https://www.paridhi.live/`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast("स्कोर कार्ड कॉपी हो गया! Telegram में पेस्ट करें।")).catch(() => fallbackCopy(txt));
+      } else fallbackCopy(txt);
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("स्कोर कार्ड कॉपी हो गया!"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    document.querySelectorAll(".filter-btn").forEach((b) => {
+      b.addEventListener("click", () => { activeFilter = b.getAttribute("data-filter"); renderResults(); });
+    });
+
+    // Boot
+    render();
+    if (GOOGLE_SHEET_CSV_URL && GOOGLE_SHEET_CSV_URL.startsWith("https://")) {
+      loadFromSheetUrl(GOOGLE_SHEET_CSV_URL);
+    }
+  </script>
+</body>
+</html>
